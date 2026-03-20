@@ -1,0 +1,137 @@
+-- [[ RIVALS X-HUB | EXCLUSIVE FOR VELOCITY ]] --
+-- [[ CREATED BY SAAD | THE KHARAQ SYSTEM ]] --
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- إعدادات الجينرال (Global Settings)
+getgenv().AimbotEnabled = false
+getgenv().SilentAimEnabled = false
+getgenv().AimbotHitbox = "Head"
+getgenv().AimbotFOV = 150
+getgenv().ShowFOV = true
+getgenv().ESPEnabled = false
+
+-- إنشاء النافذة
+local Window = Rayfield:CreateWindow({
+   Name = "RIVALS X-HUB 🎯",
+   LoadingTitle = "جاري تفعيل أنظمة الخارق...",
+   LoadingSubtitle = "بواسطة Saad | Velocity Edition",
+   ConfigurationSaving = { Enabled = false }
+})
+
+-- وظائف الأنظمة (Functions)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+local Camera = game.Workspace.CurrentCamera
+
+-- دائرة الـ FOV
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.Thickness = 1
+FOVCircle.Color = Color3.fromRGB(138, 43, 226)
+FOVCircle.Filled = false
+FOVCircle.Transparency = 0.8
+
+-- البحث عن أقرب هدف
+local function GetClosestPlayer()
+    local Target = nil
+    local ShortestDistance = getgenv().AimbotFOV
+    
+    for _, v in pairs(Players:GetPlayers()) do
+        if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+            local Pos, OnScreen = Camera:WorldToViewportPoint(v.Character.HumanoidRootPart.Position)
+            if OnScreen then
+                local MouseDist = (Vector2.new(Pos.X, Pos.Y) - Vector2.new(Mouse.X, Mouse.Y)).Magnitude
+                if MouseDist < ShortestDistance then
+                    ShortestDistance = MouseDist
+                    Target = v
+                end
+            end
+        end
+    end
+    return Target
+end
+
+-- تحديث الـ FOV والدائرة
+game:GetService("RunService").RenderStepped:Connect(function()
+    FOVCircle.Radius = getgenv().AimbotFOV
+    FOVCircle.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+    FOVCircle.Visible = getgenv().ShowFOV
+end)
+
+-- نظام الـ Silent Aim (تخطي حماية RIVALS)
+local oldNamecall
+oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+    local method = getnamecallmethod()
+    local args = {...}
+    
+    if not checkcaller() and method == "FindPartOnRayWithIgnoreList" and getgenv().SilentAimEnabled then
+        local Target = GetClosestPlayer()
+        if Target and Target.Character and Target.Character:FindFirstChild(getgenv().AimbotHitbox) then
+            args[1] = Ray.new(Camera.CFrame.Position, (Target.Character[getgenv().AimbotHitbox].Position - Camera.CFrame.Position).Unit * 1000)
+            return oldNamecall(self, unpack(args))
+        end
+    end
+    return oldNamecall(self, ...)
+end))
+
+-- =====================
+-- الصفحات (Tabs)
+-- =====================
+
+local CombatTab = Window:CreateTab("Combat", 4483362458)
+
+CombatTab:CreateSection("Aimbot & Silent Aim")
+
+CombatTab:CreateToggle({
+   Name = "Enable Silent Aim",
+   CurrentValue = false,
+   Callback = function(Value) getgenv().SilentAimEnabled = Value end,
+})
+
+CombatTab:CreateDropdown({
+   Name = "Target Hitbox",
+   Options = {"Head", "HumanoidRootPart"},
+   CurrentOption = "Head",
+   Callback = function(Option) getgenv().AimbotHitbox = Option end,
+})
+
+CombatTab:CreateSlider({
+   Name = "FOV Size",
+   Range = {0, 600},
+   Increment = 10,
+   CurrentValue = 150,
+   Callback = function(Value) getgenv().AimbotFOV = Value end,
+})
+
+CombatTab:CreateToggle({
+   Name = "Show FOV Circle",
+   CurrentValue = true,
+   Callback = function(Value) getgenv().ShowFOV = Value end,
+})
+
+local VisualsTab = Window:CreateTab("Visuals", 4483362458)
+
+VisualsTab:CreateButton({
+   Name = "Enable ESP (Highlights)",
+   Callback = function()
+       for _, p in pairs(Players:GetPlayers()) do
+           if p ~= LocalPlayer and p.Character then
+               local h = Instance.new("Highlight", p.Character)
+               h.FillColor = Color3.fromRGB(138, 43, 226)
+               h.OutlineColor = Color3.fromRGB(255, 255, 255)
+           end
+       end
+       Rayfield:Notify({Title="الخارق", Content="تم كشف الأعداء بالكامل!"})
+   end,
+})
+
+local SettingsTab = Window:CreateTab("Settings", 4483362458)
+SettingsTab:CreateButton({ Name = "Destroy UI", Callback = function() Rayfield:Destroy() end })
+
+Rayfield:Notify({
+   Title = "SAAD BLASTR READY",
+   Content = "استمتع بالسيطرة على RIVALS!",
+   Duration = 5,
+   Image = 4483345998,
+})
